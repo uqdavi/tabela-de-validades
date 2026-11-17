@@ -126,6 +126,11 @@ describe('PDF – calcPaddingTop', () => {
     expect(p).toBe(TOP + COL_H);
   });
 
+  it('título só com espaços → tratado como sem título (paddingTop mínimo)', () => {
+    const p = calcPaddingTop(false, '    ');
+    expect(p).toBe(TOP + COL_H);
+  });
+
   it('título de 3 linhas → paddingTop maior que o de 1 linha', () => {
     const p1 = calcPaddingTop(false, titulo1);
     const p3 = calcPaddingTop(false, titulo3);

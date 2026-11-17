@@ -32,23 +32,29 @@ const TITULO_AVAIL_PT = 515 - 4 * 2;
 const ARIMO_BOLD_AVG_UNITS = 1378; // unidades de fonte (média A–Z + espaço)
 const ARIMO_BOLD_UPM       = 2048; // unitsPerEm
 
+// TITLE_LINE_H: altura de uma linha do título = tamanho da fonte × fator de entrelinhas (~15.5 pt).
+// TITLE_PAD_V: padding vertical de cada lado (pt).
+// BORDA_ESP: espessura da borda da célula (1 pt acima e 1 pt abaixo = 2 pt).
+// Para 1 linha: 1 × 15.5 + 4 × 2 + 1 × 2 = 25.5 pt (respeita a faixa 23–26 pt).
+const TITLE_LINE_H  = 15.5; // pt
+const TITLE_PAD_V   = 4;    // pt
+
+/** Altura da célula do título em pt para `nLinhas` linhas (inclui padding e bordas). */
+export function alturasCelulaTitulo(nLinhas: number): number {
+  if (nLinhas <= 0) return 0;
+  return nLinhas * TITLE_LINE_H + TITLE_PAD_V * 2 + BORDA_ESP * 2;
+}
+
 /** Largura estimada de `texto` em pt à fonte `fontSize` usando Arimo Bold. */
 export function estimarLarguraTitulo(texto: string, fontSize: number): number {
   return (texto.length * ARIMO_BOLD_AVG_UNITS / ARIMO_BOLD_UPM) * fontSize;
 }
 
-/** Número de linhas que `texto` ocupa no título (arredondado para cima). */
+/** Número de linhas que `texto` ocupa no título (arredondado para cima). Retorna 0 se vazio. */
 export function estimarLinhasTitulo(texto: string): number {
-  return Math.ceil(estimarLarguraTitulo(texto, FONTE_TITULO) / TITULO_AVAIL_PT);
-}
-
-// TITLE_LINE_H: altura de uma linha do título = tamanho da fonte × fator de entrelinhas.
-const TITLE_LINE_H  = FONTE_TITULO * 1.2; // 15.6 pt
-const TITLE_PAD_V   = 4.5;               // padding vertical de cada lado (pt)
-
-/** Altura da célula do título em pt para `nLinhas` linhas. */
-export function alturasCelulaTitulo(nLinhas: number): number {
-  return nLinhas * TITLE_LINE_H + TITLE_PAD_V * 2;
+  const limpo = texto.trim();
+  if (!limpo) return 0;
+  return Math.max(1, Math.ceil(estimarLarguraTitulo(limpo, FONTE_TITULO) / TITULO_AVAIL_PT));
 }
 
 /**
@@ -56,11 +62,12 @@ export function alturasCelulaTitulo(nLinhas: number): number {
  * Usado como `paddingTop` da página para reservar espaço sem sobreposição em nenhuma página.
  *
  * @param logoPresente  - true quando uma imagem de logo foi fornecida
- * @param titulo        - texto do título (undefined = título oculto)
+ * @param titulo        - texto do título (undefined ou só espaços = título oculto)
  */
 export function calcPaddingTop(logoPresente: boolean, titulo: string | undefined): number {
-  const logoH   = logoPresente ? LOGO_HEIGHT : 0;
-  const tituloH = titulo ? alturasCelulaTitulo(estimarLinhasTitulo(titulo)) : 0;
+  const logoH       = logoPresente ? LOGO_HEIGHT : 0;
+  const textoLimpo  = typeof titulo === 'string' ? titulo.trim() : '';
+  const tituloH     = textoLimpo ? alturasCelulaTitulo(estimarLinhasTitulo(textoLimpo)) : 0;
   return TOP_MARGIN + logoH + tituloH + COLUMNS_HEIGHT;
 }
 
@@ -130,17 +137,18 @@ const styles = StyleSheet.create({
 });
 
 export function TabelaValidadesPDF({ logo, titulo, produtos, rodape }: TabelaProps) {
-  const paddingTop = calcPaddingTop(!!logo, titulo);
-  // Altura dinâmica da célula do título (1 ou mais linhas conforme o texto)
-  const tituloH = titulo ? alturasCelulaTitulo(estimarLinhasTitulo(titulo)) : 0;
-  // Sem título: as células do cabeçalho precisam de borda superior (primeira linha da tabela)
-  const topBorder = titulo ? undefined : styles.cellTop;
+  const tituloLimpo = typeof titulo === 'string' ? titulo.trim() : '';
+  const temTitulo = tituloLimpo.length > 0;
+  const paddingTop = calcPaddingTop(!!logo, temTitulo ? tituloLimpo : undefined);
+  const tituloH = temTitulo ? alturasCelulaTitulo(estimarLinhasTitulo(tituloLimpo)) : 0;
+  const topBorder = temTitulo ? undefined : styles.cellTop;
+
   return <Document title="Tabela de Validades" language="pt-BR"><Page size="A4" style={[styles.page, { paddingTop }]}>
     <View fixed style={styles.header}>
       {logo && <View style={styles.logo}><Image src={logo} style={styles.image} /></View>}
-      {titulo && (
+      {temTitulo && (
         <View style={[styles.titleCell, { height: tituloH }]}>
-          <Text style={styles.titleText}>{titulo.toUpperCase()}</Text>
+          <Text style={styles.titleText}>{tituloLimpo.toUpperCase()}</Text>
         </View>
       )}
       <View style={styles.columns}>
