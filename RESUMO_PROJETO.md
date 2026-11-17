@@ -691,6 +691,11 @@ import { useEffect, useRef, useState } from 'react';
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+function cancelamentoEsperado(error: unknown): boolean {
+  const nome = typeof error === 'object' && error !== null && 'name' in error && typeof error.name === 'string' ? error.name : '';
+  const mensagem = typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string' ? error.message : String(error);
+  return nome === 'AbortError' || nome === 'RenderingCancelledException' || mensagem.includes('Loading aborted');
+}
 export function PdfPages({ blob }: { blob: Blob | undefined }) {
   const [pages, setPages] = useState<string[]>([]);
   const generation = useRef(0);
@@ -713,7 +718,7 @@ export function PdfPages({ blob }: { blob: Blob | undefined }) {
       }
       if (id === generation.current) setPages(images);
     }
-    void render().catch((err) => console.error('[PDF] falha ao rasterizar a pré-visualização:', err));
+    void render().catch((err) => { if (!cancelamentoEsperado(err)) console.error('[PDF] falha ao rasterizar a pré-visualização:', err); });
     return () => { generation.current++; if (loading) void loading.destroy(); };
   }, [blob]);
   return <div className="pdf-pages">{pages.map((src, i) => <img key={i} src={src} alt={`Página ${i + 1} da tabela de validades`}/>)}</div>;
@@ -726,13 +731,12 @@ Observações:
   para `pdfjs.GlobalWorkerOptions.workerSrc`.
 - `page.render({ canvas, viewport })` usa a API do pdf.js v6 (o parâmetro `canvas` substituiu
   `canvasContext` a partir do v5) — a assinatura está correta para `pdfjs-dist@6.5.438`.
-- Erros de renderização aqui agora são **registrados no console**
-  (`console.error('[PDF] falha ao rasterizar a pré-visualização:', err)`). Um caso conhecido e
-  **benigno**: quando o `blob` muda enquanto uma renderização ainda está em andamento, o
-  `cleanup` chama `loading.destroy()` e o pdf.js rejeita a promise em voo com
-  `Error: Loading aborted` — a mensagem aparece no console, mas o pdf.js ainda renderiza a
-  versão nova. Em regime permanente (4 s sem nenhuma alteração) **não há** nenhum erro
-  `[PDF]` no console.
+- Erros reais de renderização são **registrados no console**
+  (`console.error('[PDF] falha ao rasterizar a pré-visualização:', err)`). Cancelamentos
+  esperados do pdf.js são ignorados: quando o `blob` muda durante uma renderização, o
+  `cleanup` chama `loading.destroy()` e a promise em voo pode ser rejeitada com
+  `Error: Loading aborted` ou `RenderingCancelledException`. Esses casos são benignos porque o
+  pdf.js renderiza a versão nova; falhas reais continuam visíveis no console.
 
 ### 8.3 Botão "Exportar PDF" em `src/routes/index.tsx`
 
