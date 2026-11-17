@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Toaster, toast } from 'sonner';
 import { ProdutoLista } from '@/components/ProdutoLista';
@@ -35,6 +35,7 @@ function Index() {
   const [edit, setEdit] = useState<Produto | null | undefined>();
   const [confirm, setConfirm] = useState<Produto | 'reset' | undefined>();
   const [tab, setTab] = useState('configurar');
+  const [abaProdutos, setAbaProdutos] = useState<'todos' | 'selecionados'>('todos');
   const [blob, setBlob] = useState<Blob>();
   const onReady = useCallback((value: Blob | undefined) => setBlob(value), []);
   const input = useRef<HTMLInputElement>(null);
@@ -64,10 +65,13 @@ function Index() {
           <div className="footer-field"><label htmlFor="rodape" className="field-label">Rodapé <span className="optional">Opcional</span></label><Textarea id="rodape" rows={2} placeholder="Mensagem opcional que aparece ao final da tabela" value={rodape} onChange={e => setRodape(e.target.value)}/></div>
         </section>
         <section className="config-section catalog-section"><div className="section-heading"><span className="section-number">02</span><h2>Produtos</h2><span className="selection-count"><strong>{count}</strong> de {produtos.length} selecionados</span></div>
-          <div className="catalog-tools"><div className="search-field"><Search/><Input aria-label="Buscar produto" placeholder="Buscar produto…" value={filtro} onChange={e => setFiltro(e.target.value)}/>{filtro && <Button variant="ghost" size="icon" aria-label="Limpar busca" onClick={() => setFiltro('')}><X/></Button>}</div><Button variant="outline" onClick={() => setEdit(null)}><Plus/>Adicionar produto</Button></div>
-          <div className="selection-tools"><Button variant="ghost" size="sm" onClick={() => setProdutos(produtos.map(p => ({...p, selecionado: true})))}><CheckCheck/>Marcar todos</Button><span className="tool-divider"/><Button variant="ghost" size="sm" onClick={() => setProdutos(produtos.map(p => ({...p, selecionado: false})))}><Square/>Desmarcar todos</Button></div>
-          {filtro && <p className="filter-notice">Reordenação desativada enquanto a busca estiver ativa.</p>}
-          <ProdutoLista produtos={produtos} filtro={filtro} onChange={setProdutos} onEdit={setEdit} onRemove={setConfirm}/>
+          <Tabs value={abaProdutos} onValueChange={value => setAbaProdutos(value as 'todos' | 'selecionados')} className="product-tabs">
+            <TabsList className="product-tabs-list" aria-label="Exibir produtos por seleção"><TabsTrigger value="todos">Todos</TabsTrigger><TabsTrigger value="selecionados">Selecionados ({count})</TabsTrigger></TabsList>
+            <div className="catalog-tools"><div className="search-field"><Search/><Input aria-label="Buscar produto" placeholder="Buscar produto…" value={filtro} onChange={e => setFiltro(e.target.value)}/>{filtro && <Button variant="ghost" size="icon" aria-label="Limpar busca" onClick={() => setFiltro('')}><X/></Button>}</div><Button variant="outline" onClick={() => setEdit(null)}><Plus/>Adicionar produto</Button></div>
+            <div className="selection-tools"><Button variant="ghost" size="sm" onClick={() => setProdutos(produtos.map(p => ({...p, selecionado: true})))}><CheckCheck/>Marcar todos</Button><span className="tool-divider"/><Button variant="ghost" size="sm" onClick={() => setProdutos(produtos.map(p => ({...p, selecionado: false})))}><Square/>Desmarcar todos</Button></div>
+            <TabsContent value="todos" className="product-tab-content"><ProdutoLista produtos={produtos} filtro={filtro} modo="todos" onChange={setProdutos} onEdit={setEdit} onRemove={setConfirm} onIrParaTodos={() => setAbaProdutos('todos')}/></TabsContent>
+            <TabsContent value="selecionados" className="product-tab-content">{Boolean(filtro) && <p className="filter-notice">Limpe a busca para reordenar.</p>}<ProdutoLista produtos={produtos} filtro={filtro} modo="selecionados" onChange={setProdutos} onEdit={setEdit} onRemove={setConfirm} onIrParaTodos={() => setAbaProdutos('todos')}/></TabsContent>
+          </Tabs>
           <div className="catalog-footer"><span>{produtos.length} produtos no catálogo</span><Button variant="ghost" size="sm" onClick={() => setConfirm('reset')}><RotateCcw/>Restaurar catálogo padrão</Button></div>
         </section>
       </div><div className="preview-column"><ClientOnly fallback={<div className="preview-loading"><LoaderCircle className="animate-spin"/></div>}><Suspense fallback={<div className="preview-loading"><LoaderCircle className="animate-spin"/></div>}><PdfWorkspace produtos={produtos} titulo={titulo.visivel ? titulo.texto : undefined} rodape={rodape} logo={logo} onReady={onReady}/></Suspense></ClientOnly><p className="preview-footnote"><ShieldCheck/>Tudo salvo automaticamente, só neste navegador.</p></div></div>
