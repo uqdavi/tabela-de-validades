@@ -96,13 +96,15 @@ function ProdutoItem({
         aria-label={`${p.selecionado ? 'Desmarcar' : 'Selecionar'} ${p.nome}`}
       />
       <div className="product-main">
-        <span className="product-name">{p.nome}</span>
+        <span className="product-name" title={p.nome}>
+          {p.nome}
+        </span>
         <div className="product-expiry">
-          <span>
+          <span className="expiry-refrigerated">
             Refrig. <b>{p.refrigerado}</b>
           </span>
           <span className="expiry-divider">·</span>
-          <span>
+          <span className="expiry-frozen">
             Cong. <b>{p.congelado}</b>
           </span>
         </div>
