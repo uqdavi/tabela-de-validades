@@ -11,7 +11,7 @@ function ProdutoItem({ produto: p, disabled, onToggle, onEdit, onRemove }: { pro
   return <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={`product-row ${p.selecionado ? 'is-selected' : ''} ${isDragging ? 'is-dragging' : ''}`}>
     <Button variant="ghost" size="icon" className="drag-handle" disabled={disabled} title={`Reordenar ${p.nome}`} aria-label={`Reordenar ${p.nome}`} {...attributes} {...listeners}><GripVertical/></Button>
     <Checkbox checked={p.selecionado} onCheckedChange={onToggle} aria-label={`Selecionar ${p.nome}`}/>
-    <div className="product-info"><span className="product-name">{p.nome}</span><div className="product-expiry"><span>Refrig. <b>{p.refrigerado}</b></span><span className="expiry-divider">·</span><span>Cong. <b>{p.congelado}</b></span></div></div>
+    <div className="product-main"><span className="product-name">{p.nome}</span><div className="product-expiry"><span>Refrig. <b>{p.refrigerado}</b></span><span className="expiry-divider">·</span><span>Cong. <b>{p.congelado}</b></span></div></div>
     <div className="product-actions"><Button variant="ghost" size="icon" aria-label={`Editar ${p.nome}`} title="Editar produto" onClick={onEdit}><Pencil/></Button><Button variant="ghost" size="icon" aria-label={`Remover ${p.nome}`} title="Remover produto" onClick={onRemove}><Trash2/></Button></div>
   </div>;
 }
