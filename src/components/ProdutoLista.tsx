@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   DndContext,
   closestCenter,
@@ -25,6 +26,7 @@ type Props = {
   produtos: Produto[];
   filtro: string;
   modo: ModoProdutoLista;
+  destaqueId: string | undefined;
   onChange: (produtos: Produto[]) => void;
   onEdit: (p: Produto) => void;
   onRemove: (p: Produto) => void;
@@ -35,6 +37,7 @@ function ProdutoItem({
   produto: p,
   disabled,
   draggable,
+  destacado,
   onToggle,
   onEdit,
   onRemove,
@@ -42,6 +45,7 @@ function ProdutoItem({
   produto: Produto;
   disabled: boolean;
   draggable: boolean;
+  destacado: boolean;
   onToggle: () => void;
   onEdit: () => void;
   onRemove: () => void;
@@ -54,8 +58,9 @@ function ProdutoItem({
   return (
     <div
       ref={setNodeRef}
+      id={`produto-${p.id}`}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`product-row ${p.selecionado ? 'is-selected' : ''} ${isDragging ? 'is-dragging' : ''}`}
+      className={`product-row ${p.selecionado ? 'is-selected' : ''} ${isDragging ? 'is-dragging' : ''} ${destacado ? 'is-highlighted' : ''}`}
       role="button"
       tabIndex={0}
       aria-pressed={p.selecionado}
@@ -136,6 +141,7 @@ export function ProdutoLista({
   produtos,
   filtro,
   modo,
+  destaqueId,
   onChange,
   onEdit,
   onRemove,
@@ -153,6 +159,16 @@ export function ProdutoLista({
   const semSelecionados = modo === 'selecionados' && selecionados.length === 0;
   const semResultado = visiveis.length === 0 && filtro.trim().length > 0;
 
+  useEffect(() => {
+    if (!destaqueId) return;
+    const frame = window.requestAnimationFrame(() => {
+      document
+        .getElementById(`produto-${destaqueId}`)
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [destaqueId, filtro, modo]);
+
   return (
     <DndContext
       sensors={sensors}
@@ -169,6 +185,7 @@ export function ProdutoLista({
               key={p.id}
               produto={p}
               draggable={modo === 'selecionados'}
+              destacado={destaqueId === p.id}
               disabled={Boolean(filtro)}
               onToggle={() =>
                 onChange(

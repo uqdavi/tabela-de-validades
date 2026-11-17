@@ -1,5 +1,5 @@
 import { createFileRoute, ClientOnly } from '@tanstack/react-router';
-import { lazy, Suspense, useState, useRef, useCallback } from 'react';
+import { lazy, Suspense, useState, useRef, useCallback, useEffect } from 'react';
 import { ClipboardList, Download, Upload, ImagePlus, X, Search, Plus, RotateCcw, CheckCheck, Square, ShieldCheck, ChevronRight, SlidersHorizontal, Eye, LoaderCircle, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,10 +36,31 @@ function Index() {
   const [confirm, setConfirm] = useState<Produto | 'reset' | undefined>();
   const [tab, setTab] = useState('configurar');
   const [abaProdutos, setAbaProdutos] = useState<'todos' | 'selecionados'>('todos');
+  const [produtoDestaque, setProdutoDestaque] = useState<string>();
   const [blob, setBlob] = useState<Blob>();
   const onReady = useCallback((value: Blob | undefined) => setBlob(value), []);
   const input = useRef<HTMLInputElement>(null);
   const count = produtos.filter(p => p.selecionado).length;
+  useEffect(() => {
+    if (!produtoDestaque) return;
+    const timer = window.setTimeout(() => setProdutoDestaque(undefined), 2000);
+    return () => window.clearTimeout(timer);
+  }, [produtoDestaque]);
+  function salvarProduto(p: Produto) {
+    if (edit) {
+      setProdutos(produtos.map(item => item.id === p.id ? p : item));
+      setEdit(undefined);
+      toast.success('Produto atualizado.');
+      return;
+    }
+    const busca = filtro.toLocaleLowerCase('pt-BR');
+    const escondidoPelaBusca = busca.length > 0 && !p.nome.toLocaleLowerCase('pt-BR').includes(busca);
+    setProdutos([...produtos, p]);
+    if (escondidoPelaBusca) setFiltro('');
+    setProdutoDestaque(p.id);
+    setEdit(undefined);
+    toast.success('Produto adicionado e selecionado.');
+  }
   function upload(file?: File) {
     if (!file) return;
     if (!['image/png', 'image/jpeg'].includes(file.type)) { toast.error('Envie uma imagem PNG ou JPG.'); return; }
@@ -69,15 +90,15 @@ function Index() {
             <TabsList className="product-tabs-list" aria-label="Exibir produtos por seleção"><TabsTrigger value="todos">Todos</TabsTrigger><TabsTrigger value="selecionados">Selecionados ({count})</TabsTrigger></TabsList>
             <div className="catalog-tools"><div className="search-field"><Search/><Input aria-label="Buscar produto" placeholder="Buscar produto…" value={filtro} onChange={e => setFiltro(e.target.value)}/>{filtro && <Button variant="ghost" size="icon" aria-label="Limpar busca" onClick={() => setFiltro('')}><X/></Button>}</div><Button variant="outline" onClick={() => setEdit(null)}><Plus/>Adicionar produto</Button></div>
             <div className="selection-tools"><Button variant="ghost" size="sm" onClick={() => setProdutos(produtos.map(p => ({...p, selecionado: true})))}><CheckCheck/>Marcar todos</Button><span className="tool-divider"/><Button variant="ghost" size="sm" onClick={() => setProdutos(produtos.map(p => ({...p, selecionado: false})))}><Square/>Desmarcar todos</Button></div>
-            <TabsContent value="todos" className="product-tab-content"><ProdutoLista produtos={produtos} filtro={filtro} modo="todos" onChange={setProdutos} onEdit={setEdit} onRemove={setConfirm} onIrParaTodos={() => setAbaProdutos('todos')}/></TabsContent>
-            <TabsContent value="selecionados" className="product-tab-content">{Boolean(filtro) && <p className="filter-notice">Limpe a busca para reordenar.</p>}<ProdutoLista produtos={produtos} filtro={filtro} modo="selecionados" onChange={setProdutos} onEdit={setEdit} onRemove={setConfirm} onIrParaTodos={() => setAbaProdutos('todos')}/></TabsContent>
+            <TabsContent value="todos" className="product-tab-content"><ProdutoLista produtos={produtos} filtro={filtro} modo="todos" destaqueId={produtoDestaque} onChange={setProdutos} onEdit={setEdit} onRemove={setConfirm} onIrParaTodos={() => setAbaProdutos('todos')}/></TabsContent>
+            <TabsContent value="selecionados" className="product-tab-content">{Boolean(filtro) && <p className="filter-notice">Limpe a busca para reordenar.</p>}<ProdutoLista produtos={produtos} filtro={filtro} modo="selecionados" destaqueId={produtoDestaque} onChange={setProdutos} onEdit={setEdit} onRemove={setConfirm} onIrParaTodos={() => setAbaProdutos('todos')}/></TabsContent>
           </Tabs>
           <div className="catalog-footer"><span>{produtos.length} produtos no catálogo</span><Button variant="ghost" size="sm" onClick={() => setConfirm('reset')}><RotateCcw/>Restaurar catálogo padrão</Button></div>
         </section>
       </div><div className="preview-column"><ClientOnly fallback={<div className="preview-loading"><LoaderCircle className="animate-spin"/></div>}><Suspense fallback={<div className="preview-loading"><LoaderCircle className="animate-spin"/></div>}><PdfWorkspace produtos={produtos} titulo={titulo.visivel ? titulo.texto : undefined} rodape={rodape} logo={logo} onReady={onReady}/></Suspense></ClientOnly><p className="preview-footnote"><ShieldCheck/>Tudo salvo automaticamente, só neste navegador.</p></div></div>
       <footer className="app-footer"><span>Tabela de Validades</span><span>Feito para simplificar a rotina da sua cozinha.</span><span className="footer-local"><Check/>Sem login. Sem complicação.</span></footer>
     </main>
-    {edit !== undefined && <ProdutoDialog key={edit?.id ?? 'new'} produto={edit} onClose={() => setEdit(undefined)} onSave={p => { setProdutos(edit ? produtos.map(item => item.id === p.id ? p : item) : [...produtos, p]); setEdit(undefined); toast.success(edit ? 'Produto atualizado.' : 'Produto adicionado ao catálogo.'); }}/>}
+    {edit !== undefined && <ProdutoDialog key={edit?.id ?? 'new'} produto={edit} produtos={produtos} onClose={() => setEdit(undefined)} onSave={salvarProduto}/>}
     <Dialog open={confirm !== undefined} onOpenChange={open => { if (!open) setConfirm(undefined); }}><DialogContent><DialogHeader><DialogTitle>{confirm === 'reset' ? 'Restaurar catálogo padrão?' : 'Remover produto?'}</DialogTitle><DialogDescription>{confirm === 'reset' ? 'Os produtos personalizados e as seleções serão substituídos pelos 39 produtos originais. Esta ação não pode ser desfeita.' : `O produto ${confirm?.nome ?? ''} será removido do catálogo. Esta ação não pode ser desfeita.`}</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setConfirm(undefined)}>Cancelar</Button><Button variant="destructive" onClick={() => { if (confirm === 'reset') { setProdutos(criarCatalogo()); setFiltro(''); } else if (confirm) setProdutos(produtos.filter(p => p.id !== confirm.id)); setConfirm(undefined); toast.success(confirm === 'reset' ? 'Catálogo padrão restaurado.' : 'Produto removido.'); }}>{confirm === 'reset' ? 'Restaurar catálogo' : 'Remover produto'}</Button></DialogFooter></DialogContent></Dialog>
   </div>;
 }
