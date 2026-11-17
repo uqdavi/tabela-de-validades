@@ -161,7 +161,7 @@ src/
 │   ├── ProdutoLista.tsx              # lista reordenável de produtos (dnd-kit) + checkbox + busca
 │   ├── ValidadeCombobox.tsx          # seletor de prazo de validade (popover + cmdk + texto livre)
 │   ├── pdf/
-│   │   ├── PdfWorkspace.tsx          # orquestra a pré-visualização: gera o blob, mostra PdfPages/PDFViewer
+│   │   ├── PdfWorkspace.tsx          # orquestra a pré-visualização: gera o blob e mostra PdfPages
 │   │   ├── PdfPages.tsx              # renderiza o blob do PDF em <canvas> via pdfjs-dist → <img>
 │   │   └── TabelaValidadesPDF.tsx    # documento React-PDF (A4 retrato) com logo, título, tabela e rodapé
 │   └── ui/                           # componentes shadcn/ui vendorizados (só os usados permanecem)
@@ -365,9 +365,8 @@ logo (data URL)         ──props──▶        │
                           pdf(<TabelaValidadesPDF {...debounced} />).toBlob()
                                            │
                                            ▼
-                            Blob  ──▶ PdfPages (pdfjs-dist → <canvas> → dataURL → <img>)
-                                     └▶ PDFViewer (leitor nativo, dentro de <details>)
-                                           │
+                             Blob  ──▶ PdfPages (pdfjs-dist → <canvas> → dataURL → <img>)
+                                            │
                                            ▼
                             onReady(blob) ──▶ estado `blob` em index.tsx
                                            │
@@ -638,7 +637,7 @@ Formatos suportados pelo `@react-pdf/renderer` 4.x (via `fontkit`): TTF, WOFF e 
 
 ```tsx
 import { useEffect, useState } from 'react';
-import { PDFViewer, pdf } from '@react-pdf/renderer';
+import { pdf } from '@react-pdf/renderer';
 import { Download, LoaderCircle, Maximize2, FileText, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -660,13 +659,19 @@ export default function PdfWorkspace({ onReady, ...props }: Props) {
     return () => { active = false; };
   }, [debounced]);
   const count = props.produtos.filter(p => p.selecionado).length;
+  function abrirNoLeitor() {
+    if (!blob || count === 0) return;
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
   return <section className={`preview-pane ${wide ? 'preview-expanded' : ''}`}>
     <div className="preview-toolbar"><div className="flex items-center gap-2"><Eye className="size-4 text-muted-foreground"/><h2>Pré-visualização</h2><span className="live-badge"><span/>Ao vivo</span></div><Button variant="ghost" size="icon" title={wide ? 'Fechar tela ampliada' : 'Ampliar pré-visualização'} aria-label={wide ? 'Fechar tela ampliada' : 'Ampliar pré-visualização'} onClick={() => setWide(!wide)}><Maximize2/></Button></div>
     <div className="preview-meta"><span><FileText className="size-3.5"/>A4 · Retrato</span><span>{count} {count === 1 ? 'produto' : 'produtos'}</span></div>
     <div className="preview-stage">
       <div className="mobile-preview-button"><Button variant="outline" onClick={() => setMobileOpen(true)}><Eye/>Ver pré-visualização</Button></div>
       <div className={`pdf-viewer ${mobileOpen ? 'mobile-open' : ''}`} aria-label="Pré-visualização da tabela de validades"><PdfPages blob={blob}/></div>
-      <details className="native-pdf"><summary>Abrir no leitor de PDF</summary><PDFViewer width="100%" height="600" showToolbar={false}><TabelaValidadesPDF {...debounced}/></PDFViewer></details>
+      <Button variant="ghost" size="sm" className="open-pdf-button" aria-label="Abrir no leitor de PDF" disabled={!blob || count === 0} onClick={abrirNoLeitor}>Abrir no leitor de PDF</Button>
       {!count && <div className="paper-empty"><div className="empty-table-icon"><FileText/></div><h3>Sua tabela começa aqui</h3><p>Selecione os produtos que vão<br/>fazer parte da tabela.</p><div className="empty-lines"><span/><span/><span/><span/></div></div>}
       {error && <div className="preview-error">Não foi possível gerar a pré-visualização.</div>}
     </div>
@@ -764,7 +769,6 @@ export async function deliverFile(blob: Blob, filename: string) {
 | API | Onde | Para quê |
 | --- | --- | --- |
 | `pdf(<Doc/>).toBlob()` | `PdfWorkspace.tsx` | gera o PDF em memória (pré-visualização + export) |
-| `PDFViewer` | `PdfWorkspace.tsx` (`<details>` "Abrir no leitor de PDF") | leitor nativo alternativo |
 | `pdfjs.getDocument` + `page.render({canvas, viewport})` | `PdfPages.tsx` | desenha cada página em canvas → PNG data URL |
 | `BlobProvider` / `PDFDownloadLink` | **não usados** | — |
 | `usePDF` | **não usado** | — |
@@ -936,7 +940,7 @@ Fontes no console (Chrome headless):
                  source: http://localhost:8080/node_modules/.vite/deps/@react-pdf_renderer.js?v=9c3ba2af (76721)
 ```
 
-A mensagem repete-se várias vezes (o `PDFViewer` nativo também monta o mesmo documento e falha
+A mensagem repete-se várias vezes (o leitor nativo anterior também montava o mesmo documento e falhava
 igual; o `pdf()` do `PdfWorkspace` é chamado de novo a cada mudança de props).
 
 **Stack trace** (obtido no teste isolado em Node com o mesmo caminho de código — seção 10.3,
@@ -995,10 +999,10 @@ Detalhe de compatibilidade importante (build Node vs. build navegador de `@react
    (caixinha/ausente) — falha silenciosa de conteúdo, diferente de uma exceção.
 4. **`≤` também não está no subset `latin-ext`** do fontsource (1365 glifos, mas sem `A`, `ç`,
    `°`, `–` e `≤` — os caracteres "comuns" ficam no subset `latin`).
-5. **`PDFViewer` nativo dentro de `<details>`** monta uma **segunda** instância do documento e
-   falhava da mesma forma; como está dentro de um `<details>` fechado, ele pode nem aparecer, mas
-   gerava as repetições do erro no console. **Após a correção ele passou a funcionar** — a
-   observação feita é apenas o comportamento, e ele não faz parte da correção.
+5. **O leitor nativo dentro de `<details>`** montava uma **segunda** instância do documento e
+   falhava da mesma forma; como ficava dentro de um `<details>` fechado, ele podia nem aparecer,
+   mas gerava as repetições do erro no console. A observação feita é apenas o comportamento, e
+   ele não fazia parte da correção.
 6. **Erros engolidos em dois pontos:** o `catch` do `pdf().toBlob()` (sem parâmetro) e o
    `.catch(() => {})` de `PdfPages.tsx`. Um segundo bug de renderização (pdf.js) deixaria a
    pré-visualização em branco **sem** toast, indistinguível do bug atual pela UI.
@@ -1061,10 +1065,10 @@ Verificação ponta a ponta (detalhes na seção 12.7):
 - **Fonte do PDF agora é auto-contida.** Os TTF do Arimo estão versionados em `public/fonts/`
   (com a licença da fonte). Antes eles só existiam como metadados apontando para o CDN do
   Lovable — o projeto não funcionava fora dele.
-- **Dois mecanismos de pré-visualização** para o mesmo documento: `PdfPages` (pdf.js → canvas →
-  PNG) e `PDFViewer` (iframe nativo). O primeiro foi escolhido porque readers embutidos podem
-  aparecer em branco em mobile/navegadores headless, mas o segundo é uma **dependência de runtime
-  desnecessária** que ainda **recarrega o documento e as fontes** (e, portanto, duplica o erro).
+- **Pré-visualização renderizada uma única vez:** `PdfPages` (pdf.js → canvas → PNG) é o
+  mecanismo usado porque readers embutidos podem aparecer em branco em mobile/navegadores
+  headless. O leitor nativo anterior era uma **dependência de runtime desnecessária** que
+  **recarregava o documento e as fontes** (e, portanto, duplicava o erro).
 - **Duplicação de estado no `PdfWorkspace`:** `blob` existe no `PdfWorkspace` e também em
   `index.tsx` (via `onReady`), com o botão "Exportar PDF" na página depending do segundo.
 - **`@fontsource/arimo` foi removido** das dependências: seus subsets não têm o glifo `≤` e não
@@ -1230,7 +1234,7 @@ alterados** — o documento `TabelaValidadesPDF.tsx` continua idêntico.
 | Rodapé | ✅ **ocorrência única** (1× no PDF inteiro), no final da última página |
 | Acentos (`Ã Ç Ó Ê`) | ✅ renderizados corretamente (BAIÃO, BOBÓ, BRÓCOLIS, MANDIOCA, PARMESÃO…) |
 | Rasterizações | ✅ `teste-saida/pagina-1.png` e `teste-saida/pagina-2.png` |
-| `PDFViewer` nativo | ✅ passou a funcionar junto com a correção (observação, não fez parte da correção) |
+| Leitor nativo em iframe | ✅ removido posteriormente para evitar render duplicado |
 
 ---
 
@@ -1270,7 +1274,7 @@ npm run format
 | Termo | Significado neste projeto |
 | --- | --- |
 | `TabelaValidadesPDF` | componente React-PDF; a **única** fonte de verdade do layout impresso |
-| `PdfWorkspace` | componente React que orquestra a geração do blob, o `PDFViewer` e o `PdfPages` |
+| `PdfWorkspace` | componente React que orquestra a geração do blob e o `PdfPages` |
 | `PdfPages` | rasteriza o blob do PDF em PNGs via `pdfjs-dist` para a pré-visualização |
 | `debounced` | estado local do `PdfWorkspace` atrasado em 400 ms para não regerar o PDF a cada tecla |
 | `onReady` | callback que entrega o `Blob` gerado ao pai (`index.tsx`) para habilitar o botão Exportar |

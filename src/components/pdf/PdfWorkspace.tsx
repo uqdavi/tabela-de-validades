@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PDFViewer, pdf } from '@react-pdf/renderer';
+import { pdf } from '@react-pdf/renderer';
 import { Download, LoaderCircle, Maximize2, FileText, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -21,13 +21,19 @@ export default function PdfWorkspace({ onReady, ...props }: Props) {
     return () => { active = false; };
   }, [debounced]);
   const count = props.produtos.filter(p => p.selecionado).length;
+  function abrirNoLeitor() {
+    if (!blob || count === 0) return;
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
   return <section className={`preview-pane ${wide ? 'preview-expanded' : ''}`}>
     <div className="preview-toolbar"><div className="flex items-center gap-2"><Eye className="size-4 text-muted-foreground"/><h2>Pré-visualização</h2><span className="live-badge"><span/>Ao vivo</span></div><Button variant="ghost" size="icon" title={wide ? 'Fechar tela ampliada' : 'Ampliar pré-visualização'} aria-label={wide ? 'Fechar tela ampliada' : 'Ampliar pré-visualização'} onClick={() => setWide(!wide)}><Maximize2/></Button></div>
     <div className="preview-meta"><span><FileText className="size-3.5"/>A4 · Retrato</span><span>{count} {count === 1 ? 'produto' : 'produtos'}</span></div>
     <div className="preview-stage">
       <div className="mobile-preview-button"><Button variant="outline" onClick={() => setMobileOpen(true)}><Eye/>Ver pré-visualização</Button></div>
       <div className={`pdf-viewer ${mobileOpen ? 'mobile-open' : ''}`} aria-label="Pré-visualização da tabela de validades"><PdfPages blob={blob}/></div>
-      <details className="native-pdf"><summary>Abrir no leitor de PDF</summary><PDFViewer width="100%" height="600" showToolbar={false}><TabelaValidadesPDF {...debounced}/></PDFViewer></details>
+      <Button variant="ghost" size="sm" className="open-pdf-button" aria-label="Abrir no leitor de PDF" disabled={!blob || count === 0} onClick={abrirNoLeitor}>Abrir no leitor de PDF</Button>
       {!count && <div className="paper-empty"><div className="empty-table-icon"><FileText/></div><h3>Sua tabela começa aqui</h3><p>Selecione os produtos que vão<br/>fazer parte da tabela.</p><div className="empty-lines"><span/><span/><span/><span/></div></div>}
       {error && <div className="preview-error">Não foi possível gerar a pré-visualização.</div>}
     </div>

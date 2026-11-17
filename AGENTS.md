@@ -33,7 +33,7 @@ use the editor.
 - Keep the editor at the TanStack index route and dynamically load the react-pdf workspace after hydration, because PDF rendering is browser-only.
 - Keep catalog state in a validated localStorage hook and logo state in memory; the editor must work without a service connection.
 - Use one pure TabelaValidadesPDF document for both preview and export so the printed results remain identical.
-- Render preview pages from the export blob with PDF.js and offer the native PDFViewer as an alternate reader, because embedded PDF readers can be blank on mobile and headless browsers.
+- Render preview pages from the export blob with PDF.js and offer that blob in the browser's native PDF reader, because embedded PDF readers can be blank on mobile and headless browsers.
 - Serve the full Arimo TTF files from public/fonts for PDF fonts, because the fontsource subsets omit the required less-than-or-equal glyph; the browser build of @react-pdf/font always fetches the font over HTTP, so the source must be a URL served by the app.
 - Define editor styling in the global semantic design system; keep print-specific sizes and colors isolated in the PDF document.
 <!-- AGENT-MEMORY:END -->

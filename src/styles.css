@@ -136,9 +136,7 @@ h1 span { color: var(--primary); }
 .pdf-viewer { overflow-y: auto; }
 .pdf-pages { display: grid; gap: 14px; }
 .pdf-pages img { display: block; width: 100%; height: auto; background: var(--paper); }
-.native-pdf { margin-top: 10px; color: var(--muted-foreground); font-size: 9px; }
-.native-pdf summary { cursor: pointer; text-align: center; }
-.native-pdf iframe { border: 0; margin-top: 8px; }
+.open-pdf-button { display: flex; height: 28px; margin: 10px auto 0; padding-inline: 8px; color: var(--muted-foreground); font-size: 9px; white-space: nowrap; }
 .paper-empty { position: absolute; top: 0; bottom: 24px; left: 22px; right: 22px; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; box-shadow: var(--paper-shadow); }
 .empty-table-icon { width: 66px; height: 66px; border-radius: 50%; background: var(--muted); display: grid; place-items: center; color: var(--muted-foreground); margin-bottom: 20px; }
 .empty-table-icon svg { width: 28px; height: 28px; stroke-width: 1.3; }
