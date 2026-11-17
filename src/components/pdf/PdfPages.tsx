@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+function cancelamentoEsperado(error: unknown): boolean {
+  const nome = typeof error === 'object' && error !== null && 'name' in error && typeof error.name === 'string' ? error.name : '';
+  const mensagem = typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string' ? error.message : String(error);
+  return nome === 'AbortError' || nome === 'RenderingCancelledException' || mensagem.includes('Loading aborted');
+}
 export function PdfPages({ blob }: { blob: Blob | undefined }) {
   const [pages, setPages] = useState<string[]>([]);
   const generation = useRef(0);
@@ -24,7 +29,7 @@ export function PdfPages({ blob }: { blob: Blob | undefined }) {
       }
       if (id === generation.current) setPages(images);
     }
-    void render().catch((err) => console.error('[PDF] falha ao rasterizar a pré-visualização:', err));
+    void render().catch((err) => { if (!cancelamentoEsperado(err)) console.error('[PDF] falha ao rasterizar a pré-visualização:', err); });
     return () => { generation.current++; if (loading) void loading.destroy(); };
   }, [blob]);
   return <div className="pdf-pages">{pages.map((src, i) => <img key={i} src={src} alt={`Página ${i + 1} da tabela de validades`}/>)}</div>;
