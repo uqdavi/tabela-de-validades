@@ -20,6 +20,9 @@ dist-ssr
 .wrangler/
 .dev.vars
 
+# Saída de testes manuais (PDF/PNG gerados na verificação ponta a ponta)
+teste-saida/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
