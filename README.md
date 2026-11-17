@@ -25,8 +25,8 @@ npm install
 npm run dev
 ```
 
-O servidor de desenvolvimento sobe em `http://localhost:3000` (porta padrão do Vite; ajustada
-automaticamente pelo plugin do TanStack Start se estiver ocupada).
+O servidor de desenvolvimento sobe em `http://localhost:8080` (porta padrão configurada pelo
+plugin do TanStack Start; ajustada automaticamente se estiver ocupada).
 
 ## Scripts
 
