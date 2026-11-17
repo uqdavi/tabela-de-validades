@@ -102,11 +102,13 @@ h1 span { color: var(--primary); }
 .tool-divider { height: 12px; border-left: 1px solid var(--border); margin: 0 8px; }
 .filter-notice { font-size: 10px; color: var(--primary); margin-bottom: 12px; }
 .product-list { border-top: 1px solid var(--border); max-height: clamp(320px, calc(100vh - 300px), 620px); overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth; scrollbar-gutter: stable; }
-.product-row { min-height: 44px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); margin: 0 -8px; padding: 6px; position: relative; }
+.product-row { min-height: 44px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); margin: 0 -8px; padding: 6px; position: relative; cursor: pointer; }
 .product-row:last-child { border-bottom: 0; }
+.product-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .product-row.is-selected { background: var(--selected); }
 .product-row.is-dragging { z-index: 5; box-shadow: var(--shadow); background: var(--card); }
 .drag-handle { width: 18px; height: 28px; color: var(--muted-foreground); touch-action: none; cursor: grab; }
+.drag-handle:active { cursor: grabbing; }
 .drag-handle svg { width: 14px; }
 .product-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
 .product-name { flex: 1; min-width: 0; font-size: 12px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; display: block; }
