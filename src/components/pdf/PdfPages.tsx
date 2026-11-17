@@ -24,7 +24,7 @@ export function PdfPages({ blob }: { blob: Blob | undefined }) {
       }
       if (id === generation.current) setPages(images);
     }
-    void render().catch(() => { /* The native viewer remains available if rendering is unavailable. */ });
+    void render().catch((err) => console.error('[PDF] falha ao rasterizar a pré-visualização:', err));
     return () => { generation.current++; if (loading) void loading.destroy(); };
   }, [blob]);
   return <div className="pdf-pages">{pages.map((src, i) => <img key={i} src={src} alt={`Página ${i + 1} da tabela de validades`}/>)}</div>;

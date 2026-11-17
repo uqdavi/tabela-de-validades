@@ -17,7 +17,7 @@ export default function PdfWorkspace({ onReady, ...props }: Props) {
   useEffect(() => {
     let active = true;
     setError(false);
-    pdf(<TabelaValidadesPDF {...debounced}/>).toBlob().then(result => { if (active) { setBlob(result); onReady(result); } }).catch(() => { if (active) { setError(true); toast.error('Não foi possível gerar o PDF. Confira os dados e tente novamente.'); } });
+    pdf(<TabelaValidadesPDF {...debounced}/>).toBlob().then(result => { if (active) { setBlob(result); onReady(result); } }).catch((err) => { console.error('[PDF] falha ao gerar:', err); if (active) { setError(true); toast.error('Não foi possível gerar o PDF. Confira os dados e tente novamente.'); } });
     return () => { active = false; };
   }, [debounced]);
   const count = props.produtos.filter(p => p.selecionado).length;
