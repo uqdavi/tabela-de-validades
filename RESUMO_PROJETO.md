@@ -1,10 +1,12 @@
 # RESUMO_PROJETO — Tabela de Validades
 
-> Documento de referência gerado em 2026-11-16. Descreve o projeto **sem depender do código**:
-> qualquer IA ou pessoa sem acesso ao repositório consegue entender o app, o fluxo de dados,
-> a geração do PDF e o bug atualmente em aberto.
+> Documento de referência gerado em 2026-11-16 e atualizado em 2026-11-16 (correção da fonte do
+> PDF). Descreve o projeto **sem depender do código**: qualquer IA ou pessoa sem acesso ao
+> repositório consegue entender o app, o fluxo de dados, a geração do PDF e o histórico do bug da
+> fonte.
 >
-> Este documento é **somente leitura**: o bug do PDF documentado na seção 10 **não foi corrigido**.
+> A seção 10 preserva o **diagnóstico** do bug da fonte (causa raiz, evidência, outras
+> possibilidades) e registra a **correção** aplicada. O PDF funciona localmente e no Lovable.
 
 ---
 
@@ -64,7 +66,6 @@ na tela.
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@fontsource-variable/manrope": "^5.3.0",
-    "@fontsource/arimo": "^5.3.0",
     "@radix-ui/react-checkbox": "^1.3.3",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-popover": "^1.1.15",
@@ -131,7 +132,7 @@ na tela.
 | `pdfjs-dist` | `^6.5.438` | renderização do PDF em `<canvas>` para a pré-visualização |
 | `@dnd-kit/core` / `sortable` / `utilities` | `^6.3.1` / `^10.0.0` / `^3.2.2` | arrastar e soltar para reordenar produtos |
 | `@fontsource-variable/manrope` | `^5.3.0` | fonte da **interface** (`@import` no CSS) |
-| `@fontsource/arimo` | `^5.3.0` | fonte do **PDF** (não importada pelo código atual — ver seção 10) |
+| Arimo (TTF estático) | arquivos em `public/fonts/` | fonte do **PDF** — versionada no repositório, servida pelo app (seção 7) |
 | Radix UI | checkbox, dialog, popover, slot, switch, tabs | primitivas acessíveis |
 | shadcn/ui | `components.json` (style `new-york`) | componentes copiados para `src/components/ui/` |
 | `cmdk` | `^1.1.1` | palette de comandos (usada no seletor de validade) |
@@ -144,8 +145,8 @@ na tela.
 
 > O app **não usa** `react-router-dom`, `@tanstack/react-query` para dados remotos (só o
 > `QueryClient` de boilerplate), `zod`, `date-fns`, `recharts`, `vaul`, `react-day-picker`,
-> `react-hook-form`, `embla-carousel-react`, `input-otp` nem `react-resizable-panels` — todos
-> removidos na limpeza (seção 12).
+> `react-hook-form`, `embla-carousel-react`, `input-otp`, `react-resizable-panels` nem
+> `@fontsource/arimo` — todos removidos na limpeza (seção 12).
 
 ---
 
@@ -155,9 +156,6 @@ na tela.
 
 ```
 src/
-├── assets/
-│   ├── arimo-400.asset.json          # metadados de asset do Lovable para a fonte Arimo 400 (woff)
-│   └── arimo-700.asset.json          # metadados de asset do Lovable para a fonte Arimo 700 (woff)
 ├── components/
 │   ├── ProdutoDialog.tsx             # diálogo de criação/edição de produto (nome + prazos)
 │   ├── ProdutoLista.tsx              # lista reordenável de produtos (dnd-kit) + checkbox + busca
@@ -185,7 +183,8 @@ src/
 │   ├── error-capture.ts              # wrapper de console.error que preserva stack/causa para o SSR
 │   ├── error-page.ts                 # HTML da página de erro 500 (string)
 │   ├── lovable-error-reporting.ts    # envio do erro da error boundary para a telemetria do Lovable
-│   ├── pdf-fonts.ts                  # registra a família "Arimo" no @react-pdf/renderer
+│   ├── pdf-fonts.ts                  # registra a família "Arimo" no @react-pdf/renderer (URLs em public/fonts)
+│   ├── fontkit.d.ts                   # declarações de tipo mínimas do fontkit (não tem tipos no pacote)
 │   └── utils.ts                      # helper cn() (clsx + tailwind-merge)
 ├── routes/
 │   ├── __root.tsx                    # shell da app: <head>, providers, notFoundComponent, errorComponent
@@ -202,6 +201,9 @@ src/
 └── styles.css                        # design system global: tokens, @theme Tailwind v4, CSS do app
 ```
 
+> `src/lib/pdf-fonts.test.ts` (ambiente `node`) valida que os TTF de `public/fonts` contêm todos
+> os glifos usados no PDF — é o teste de regressão da fonte.
+
 ### 3.2 Raiz do repositório (arquivos relevantes)
 
 ```
@@ -212,13 +214,21 @@ src/
 ├── package.json / package-lock.json  # manifesto e único lockfile (npm)
 ├── public/
 │   ├── favicon.ico                   # ícone referenciado no head() do __root.tsx
-│   └── robots.txt                    # regras de robots (estático)
+│   ├── robots.txt                    # regras de robots (estático)
+│   └── fonts/                        # fonte do PDF servida pelo app (stateless)
+│       ├── Arimo-Regular.ttf         # Arimo 400 (TTF estático completo, com ≤ – ° Ã Ç Ó Ê)
+│       ├── Arimo-Bold.ttf            # Arimo 700 (TTF estático completo)
+│       └── LICENSE-Arimo.txt         # licença da fonte (SIL Open Font License)
 ├── roadmap.md                        # checklist de produto (encoding corrompido — ver seção 11)
 ├── README.md                         # documentação curta: o que é, como rodar, scripts
 ├── tsconfig.json                     # TS config único (paths @/* → ./src/*)
 ├── vite.config.ts                    # preset do Lovable + redirect do entry do servidor
 └── vitest.config.ts                  # config de testes (jsdom, alias @, setupFiles)
 ```
+
+> `public/` é servido na raiz do app: `public/fonts/Arimo-Regular.ttf` responde em
+> `/fonts/Arimo-Regular.ttf` tanto no dev server quanto no build de produção (Nitro copia
+> `public/` para `.output/public/`).
 
 > Não existe `index.html` neste projeto: o TanStack Start gera o shell HTML no servidor a partir
 > de `src/routes/__root.tsx` (`shellComponent`).
@@ -465,69 +475,68 @@ Estrutura do PDF gerado:
 
 ```ts
 import { Font } from '@react-pdf/renderer';
-import regular from '@/assets/arimo-400.asset.json';
-import bold from '@/assets/arimo-700.asset.json';
-// Fontsource's unicode subsets omit ≤; full Arimo WOFF files retain its math glyphs.
-Font.register({ family: 'Arimo', fonts: [{ src: regular.url, fontWeight: 400 }, { src: bold.url, fontWeight: 700 }] });
-Font.registerHyphenationCallback(word => [word]);
+
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+
+Font.register({
+  family: 'Arimo',
+  fonts: [
+    { src: `${base}fonts/Arimo-Regular.ttf`, fontWeight: 400 },
+    { src: `${base}fonts/Arimo-Bold.ttf`, fontWeight: 700 },
+  ],
+});
+Font.registerHyphenationCallback((word) => [word]);
 ```
 
 O arquivo é importado como **efeito colateral** pelo próprio documento (`import '@/lib/pdf-fonts';`
 em `TabelaValidadesPDF.tsx`), de modo que a família `Arimo` está registrada antes do primeiro
 desenho.
 
-### 7.2 Como as fontes são importadas
+Pontos importantes:
 
-- **Não há import de `@fontsource/arimo` no código.** A fonte do PDF vem de dois arquivos JSON de
-  metadados de asset do Lovable, em `src/assets/`:
+- `import.meta.env.BASE_URL` é substituído pelo Vite em build (default `/`); o `/` final é
+  normalizado para que a concatenação gere sempre uma URL absoluta válida
+  (`/fonts/Arimo-Regular.ttf`).
+- O módulo só é executado **no cliente**: `TabelaValidadesPDF.tsx` → `PdfWorkspace.tsx` →
+  `React.lazy(() => import('@/components/pdf/PdfWorkspace'))`, tudo dentro de `<ClientOnly>` +
+  `<Suspense>` em `src/routes/index.tsx`. O bundle SSR **não** contém este módulo.
+- `import.meta.env.BASE_URL` é tipado por `vite/client`, que já está em `"types"` do
+  `tsconfig.json` — nenhum ajuste extra é necessário.
 
-`src/assets/arimo-400.asset.json`:
+### 7.2 De onde vêm os arquivos da fonte
 
-```json
-{
-  "version": 1,
-  "asset_id": "0971099d-37a3-4cd4-9b84-75fc611a6763",
-  "project_id": "d9d50712-bbc0-47e1-bdbc-37f7c43a2cb8",
-  "url": "/__l5e/assets-v1/0971099d-37a3-4cd4-9b84-75fc611a6763/arimo-full-400.woff",
-  "r2_key": "a/v1/d9d50712-bbc0-47e1-bdbc-37f7c43a2cb8/0971099d-37a3-4cd4-9b84-75fc611a6763/arimo-full-400.woff",
-  "original_filename": "arimo-full-400.woff",
-  "size": 187488,
-  "content_type": "font/woff",
-  "created_at": "2026-11-16T22:26:55Z"
-}
-```
+Os dois TTF estão **versionados no repositório**, em `public/fonts/`:
 
-`src/assets/arimo-700.asset.json`:
+| Arquivo | Origem | Tamanho | Glifos |
+| --- | --- | --- | --- |
+| `public/fonts/Arimo-Regular.ttf` | `@expo-google-fonts/arimo@0.4.3` → `400Regular/Arimo_400Regular.ttf` | 318 320 B | 3241 |
+| `public/fonts/Arimo-Bold.ttf` | `@expo-google-fonts/arimo@0.4.3` → `700Bold/Arimo_700Bold.ttf` | 318 844 B | 3241 |
+| `public/fonts/LICENSE-Arimo.txt` | `LICENSE_FONT` do mesmo pacote (SIL Open Font License) | 4 384 B | — |
 
-```json
-{
-  "version": 1,
-  "asset_id": "f4fed4b2-f7b8-44b6-a832-bbc732ded17b",
-  "project_id": "d9d50712-bbc0-47e1-bdbc-37f7c43a2cb8",
-  "url": "/__l5e/assets-v1/f4fed4b2-f7b8-44b6-a832-bbc732ded17b/arimo-full-700.woff",
-  "r2_key": "a/v1/d9d50712-bbc0-47e1-bdbc-37f7c43a2cb8/f4fed4b2-f7b8-44b6-a832-bbc732ded17b/arimo-full-700.woff",
-  "original_filename": "arimo-full-700.woff",
-  "size": 187368,
-  "content_type": "font/woff",
-  "created_at": "2026-11-16T22:26:59Z"
-}
-```
+O pacote `@expo-google-fonts/arimo` foi instalado **apenas** para extrair os arquivos e depois
+desinstalado (`npm uninstall`): o projeto **não** depende mais dele.
 
-- O `src` passado ao `Font.register` é **a string `url`** acima — um **caminho relativo**
-  (`/__l5e/assets-v1/<asset_id>/arimo-full-400.woff`), servido pela infraestrutura do Lovable.
-- **Não há `?url`, `?raw` nem import de `.woff`/`.woff2`/`.ttf` em lugar nenhum do projeto.**
-  As extensões reais dos arquivos referenciados são `.woff` (WOFF, não WOFF2, não TTF).
+Pontos importantes:
+
+- A URL final é `<BASE_URL>fonts/Arimo-Regular.ttf` — um caminho **estático** servido pelo próprio
+  app (`public/` é servido na raiz tanto no dev server quanto no build/Nitro). O
+  `@react-pdf/font` (build de navegador) **sempre** faz `fetch(src)`, então a fonte precisa ser
+  uma URL real e alcançável — um caminho de sistema de arquivos não funciona no navegador.
+- **Não há `?url`, `?raw` nem import de `.ttf`/`.woff`/`.woff2` no código**: o `src` é uma string
+  montada à mão com `BASE_URL`. O único `?url` do projeto é o do worker do pdf.js
+  (`pdfjs-dist/build/pdf.worker.min.mjs?url`).
 - A **fonte da interface** é separada e usa o mecanismo CSS do Tailwind v4:
   `src/styles.css` faz `@import "@fontsource-variable/manrope";` e define
   `--font-sans: 'Manrope Variable', sans-serif;` no bloco `@theme inline`.
 - A fonte da interface **não** é a fonte do PDF: o PDF usa `fontFamily: 'Arimo'`.
+- O `@fontsource/arimo` foi removido das dependências: seus subsets **não** servem ao PDF
+  (ver 7.3).
 
-### 7.3 Conteúdo de `node_modules/@fontsource/arimo/files/`
+### 7.3 Por que não usar o `@fontsource/arimo` (e o que ele continha)
 
-`@fontsource/arimo@5.3.0` traz **WOFF e WOFF2** (não TTF) para 7 conjuntos (*subsets*), 4 pesos
-(400, 500, 600, 700) e 2 estilos (normal, italic) — 112 arquivos `.woff`/`.woff2` no total.
-
-Nomes dos arquivos de peso 400 e 700 (formato `<subset>-<peso>-<estilo>.<ext>`):
+O `@fontsource/arimo@5.3.0` traz **WOFF e WOFF2** (não TTF) para 7 conjuntos (*subsets*), 4 pesos
+(400, 500, 600, 700) e 2 estilos (normal, italic) — 112 arquivos `.woff`/`.woff2` no total, com
+nomes no formato `<subset>-<peso>-<estilo>.<ext>`:
 
 ```
 arimo-cyrillic-400-italic.woff      arimo-cyrillic-400-italic.woff2
@@ -605,14 +614,21 @@ Cobertura de glifos medida com `fontkit` (peso 400 normal):
 | `arimo-latin-ext-400-normal.woff` | 1365 | **não** | não | não | não | não |
 | `arimo-vietnamese-400-normal.woff` | 158 | **não** | não | não | não | não |
 
-**Nenhum subset do `@fontsource/arimo` contém o glifo `≤` (U+2264).** É exatamente por isso que o
-comentário do `pdf-fonts.ts` diz que os subsets do fontsource o omitem e que os arquivos WOFF
-"completos" do Arimo (187 KB cada, `arimo-full-400.woff` / `arimo-full-700.woff`) mantêm os
-glifos matemáticos. Esses dois arquivos "full" **não existem no repositório** — só na infraestrutura
-do Lovable.
+**Nenhum subset do `@fontsource/arimo` contém o glifo `≤` (U+2264).** Usá-los faria o PDF ser
+gerado **sem erro**, mas os cabeçalhos *"Refrigerado (≤ 5 °C)"* e *"Congelado (≤ –18 °C)"* ficariam
+com o glifo `.notdef` — uma falha silenciosa de conteúdo. Por isso a fonte do PDF é o **TTF
+estático completo** em `public/fonts/`.
 
-Formato suportado pelo `@react-pdf/renderer` 4.x: WOFF e WOFF2 funcionam com `fontkit` (verificado:
-`arimo-latin-400-normal.woff2` abre com 242 glifos).
+Cobertura de glifos dos TTF adotados (medida com `fontkit`):
+
+| arquivo | nº de glifos | `≤` | `–` | `°` | `Ã` | `Ç` | `Ó` | `Ê` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `public/fonts/Arimo-Regular.ttf` | 3241 | sim | sim | sim | sim | sim | sim | sim |
+| `public/fonts/Arimo-Bold.ttf` | 3241 | sim | sim | sim | sim | sim | sim | sim |
+
+Esse conjunto é garantido pelo teste de regressão `src/lib/pdf-fonts.test.ts`.
+
+Formatos suportados pelo `@react-pdf/renderer` 4.x (via `fontkit`): TTF, WOFF e WOFF2.
 
 ---
 
@@ -640,7 +656,7 @@ export default function PdfWorkspace({ onReady, ...props }: Props) {
   useEffect(() => {
     let active = true;
     setError(false);
-    pdf(<TabelaValidadesPDF {...debounced}/>).toBlob().then(result => { if (active) { setBlob(result); onReady(result); } }).catch(() => { if (active) { setError(true); toast.error('Não foi possível gerar o PDF. Confira os dados e tente novamente.'); } });
+    pdf(<TabelaValidadesPDF {...debounced}/>).toBlob().then(result => { if (active) { setBlob(result); onReady(result); } }).catch((err) => { console.error('[PDF] falha ao gerar:', err); if (active) { setError(true); toast.error('Não foi possível gerar o PDF. Confira os dados e tente novamente.'); } });
     return () => { active = false; };
   }, [debounced]);
   const count = props.produtos.filter(p => p.selecionado).length;
@@ -659,8 +675,9 @@ export default function PdfWorkspace({ onReady, ...props }: Props) {
 }
 ```
 
-Ponto central do bug: o `catch` **não recebe parâmetro e não loga nada** — o erro real é
-totalmente engolido.
+O `catch` agora **recebe o erro e o registra no console** (`console.error('[PDF] falha ao gerar:', err)`)
+**antes** de marcar o estado de erro e disparar o toast. Isso transformou um diagnóstico
+"cego" em um erro visível.
 
 ### 8.2 `src/components/pdf/PdfPages.tsx` (arquivo completo)
 
@@ -691,7 +708,7 @@ export function PdfPages({ blob }: { blob: Blob | undefined }) {
       }
       if (id === generation.current) setPages(images);
     }
-    void render().catch(() => { /* The native viewer remains available if rendering is unavailable. */ });
+    void render().catch((err) => console.error('[PDF] falha ao rasterizar a pré-visualização:', err));
     return () => { generation.current++; if (loading) void loading.destroy(); };
   }, [blob]);
   return <div className="pdf-pages">{pages.map((src, i) => <img key={i} src={src} alt={`Página ${i + 1} da tabela de validades`}/>)}</div>;
@@ -704,9 +721,13 @@ Observações:
   para `pdfjs.GlobalWorkerOptions.workerSrc`.
 - `page.render({ canvas, viewport })` usa a API do pdf.js v6 (o parâmetro `canvas` substituiu
   `canvasContext` a partir do v5) — a assinatura está correta para `pdfjs-dist@6.5.438`.
-- Erros de renderização aqui são **também engolidos** (`.catch(() => {})`), então uma falha do
-  pdf.js deixaria a pré-visualização em branco **sem** disparar toast — este é um segundo ponto
-  cego de diagnóstico.
+- Erros de renderização aqui agora são **registrados no console**
+  (`console.error('[PDF] falha ao rasterizar a pré-visualização:', err)`). Um caso conhecido e
+  **benigno**: quando o `blob` muda enquanto uma renderização ainda está em andamento, o
+  `cleanup` chama `loading.destroy()` e o pdf.js rejeita a promise em voo com
+  `Error: Loading aborted` — a mensagem aparece no console, mas o pdf.js ainda renderiza a
+  versão nova. Em regime permanente (4 s sem nenhuma alteração) **não há** nenhum erro
+  `[PDF]` no console.
 
 ### 8.3 Botão "Exportar PDF" em `src/routes/index.tsx`
 
@@ -830,12 +851,14 @@ Observações:
 Pontos que importam para assets:
 
 - `"types": ["vite/client"]` habilita os módulos `*.css?url`, `*.woff?url`, `*.json` com tipos de
-  asset do Vite.
+  asset do Vite, e tipa `import.meta.env.BASE_URL` (usado em `src/lib/pdf-fonts.ts`).
 - `resolveJsonModule` **não** está listado, mas `moduleResolution: "Bundler"` já habilita o
-  import de JSON (é assim que `src/assets/arimo-400.asset.json` é importado).
+  import de JSON.
 - `paths: { "@/*": ["./src/*"] }` — mesmo alias do Vite.
-- `strict` + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` explains os `?.` e `?? ''`
+- `strict` + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` explicam os `?.` e `?? ''`
   defensivos no código (por exemplo `confirm?.nome ?? ''`).
+- `src/lib/fontkit.d.ts` declara o módulo `fontkit` (que não traz tipos) para o teste de
+  regressão da fonte.
 
 ### 9.3 `vitest.config.ts`
 
@@ -860,21 +883,24 @@ export default defineConfig({
 
 ---
 
-## 10. Evidências do bug atual (somente leitura — NÃO corrigido)
+## 10. Bug da fonte do PDF: diagnóstico e correção
 
-### 10.1 Sintoma
+> **Status: CORRIGIDO** (2026-11-16). Esta seção preserva o diagnóstico original e descreve a
+> correção aplicada.
+
+### 10.1 Sintoma (estado anterior à correção)
 
 Rodando `npm install && npm run dev` localmente (Node v24.15.0, npm 12.0.1):
 
-- a **pré-visualização do PDF fica em branco** (aparece o bloco `.preview-error` com o texto
+- a **pré-visualização do PDF ficava em branco** (aparecia o bloco `.preview-error` com o texto
   *"Não foi possível gerar a pré-visualização."*);
-- o toast **`"Não foi possível gerar o PDF. Confira os dados e tente novamente."`** é disparado
+- o toast **`"Não foi possível gerar o PDF. Confira os dados e tente novamente."`** era disparado
   pelo `catch` de `PdfWorkspace.tsx`;
-- o botão **"Exportar PDF"** permanece desabilitado (porque `blob` nunca é preenchido);
+- o botão **"Exportar PDF"** permanecia desabilitado (porque `blob` nunca era preenchido);
 - **no ambiente do Lovable funcionava** (o caminho `/__l5e/assets-v1/...` é servido lá).
 
 Captura de tela (Chrome headless, `http://localhost:8080/`) confirmada em 2026-11-16: o painel
-de pré-visualização mostra o estado de erro e nenhum produto aparece.
+de pré-visualização mostrava o estado de erro e nenhum produto aparecia.
 
 ### 10.2 O `catch` que dispara o toast e o erro real capturado
 
@@ -885,14 +911,14 @@ no bundle do Vite):
 pdf(<TabelaValidadesPDF {...debounced}/>).toBlob().then(result => { ... }).catch(() => { if (active) { setError(true); toast.error('Não foi possível gerar o PDF. Confira os dados e tente novamente.'); } });
 ```
 
-O `catch` **não tem parâmetro** e **não loga nada** — o erro real é descartado.
+O `catch` **não tinha parâmetro** e **não logava nada** — o erro real era descartado.
 
 **Procedimento executado (somente leitura, já revertido):**
 
 1. foi inserido **temporariamente** `console.error(err)` no `catch`;
 2. o app foi carregado no Chrome headless (`--enable-logging=stderr`) contra o dev server local;
 3. a mensagem e o stack exatos foram anotados abaixo;
-4. o `console.error` temporário foi **removido** — o arquivo está idêntico ao commit
+4. o `console.error` temporário foi **removido** — o arquivo voltou ao estado do commit
    (`git diff` limpo para `src/components/pdf/PdfWorkspace.tsx`).
 
 **Erro real capturado (mensagem exata):**
@@ -954,16 +980,15 @@ Detalhe de compatibilidade importante (build Node vs. build navegador de `@react
 | `lib/index.js` (Node) | `isUrl(src)` → `fetch`; senão → `fontkit.open(src)` (**caminho de arquivo local funciona**) |
 | `lib/index.browser.js` (navegador) | **sempre** `fetch(src)` para qualquer `src` que não seja data URL (**caminho de arquivo local NÃO funciona no navegador**) |
 
-### 10.4 Outras possíveis causas identificadas (nenhuma foi corrigida)
+### 10.4 Outras possíveis causas identificadas
 
-1. **Causa raiz (confirmada):** `src/lib/pdf-fonts.ts` registra a fonte com a URL de asset do Lovable
-   (`/__l5e/assets-v1/...`), que só existe na infraestrutura do Lovable. Localmente → 404 →
-   `Failed to fetch font from ...: 404` → `pdf().toBlob()` rejeita.
-2. **Restrição do build de navegador:** mesmo que se troque por `import src from '...woff?url'`, o
-   build de navegador do `@react-pdf/font` **não** aceita caminho de arquivo — seria necessário
-   uma **URL absoluta** servida pelo próprio dev server (ex.: `/src/assets/arimo-full-400.woff`
-   ou `/node_modules/@fontsource/arimo/files/...`), o que exige que os arquivos existam
-   fisicamente no repositório.
+1. **Causa raiz (confirmada e corrigida):** `src/lib/pdf-fonts.ts` registrava a fonte com a URL de
+   asset do Lovable (`/__l5e/assets-v1/...`), que só existe na infraestrutura do Lovable.
+   Localmente → 404 → `Failed to fetch font from ...: 404` → `pdf().toBlob()` rejeita.
+2. **Restrição do build de navegador:** mesmo trocando por `import src from '...ttf?url'`, o build
+   de navegador do `@react-pdf/font` **não** aceita caminho de arquivo — é necessário uma **URL
+   absoluta** servida pelo próprio app, o que exige que os arquivos existam fisicamente no
+   repositório (foi o que a correção fez: `public/fonts/`).
 3. **Glifo `≤` (U+2264) ausente em todos os subsets do `@fontsource/arimo`** (verificado com
    `fontkit`): trocar pela fonte do fontsource faria o PDF **gerar sem erro**, mas os cabeçalhos
    *"Refrigerado (≤ 5 °C)"* e *"Congelado (≤ –18 °C)"* ficariam com o glifo `.notdef`
@@ -971,19 +996,21 @@ Detalhe de compatibilidade importante (build Node vs. build navegador de `@react
 4. **`≤` também não está no subset `latin-ext`** do fontsource (1365 glifos, mas sem `A`, `ç`,
    `°`, `–` e `≤` — os caracteres "comuns" ficam no subset `latin`).
 5. **`PDFViewer` nativo dentro de `<details>`** monta uma **segunda** instância do documento e
-   falha da mesma forma; como está dentro de um `<details>` fechado, ele pode nem aparecer, mas
-   gera as repetições do erro no console.
+   falhava da mesma forma; como está dentro de um `<details>` fechado, ele pode nem aparecer, mas
+   gerava as repetições do erro no console. **Após a correção ele passou a funcionar** — a
+   observação feita é apenas o comportamento, e ele não faz parte da correção.
 6. **Erros engolidos em dois pontos:** o `catch` do `pdf().toBlob()` (sem parâmetro) e o
    `.catch(() => {})` de `PdfPages.tsx`. Um segundo bug de renderização (pdf.js) deixaria a
    pré-visualização em branco **sem** toast, indistinguível do bug atual pela UI.
+   **Corrigido:** os dois pontos agora registram o erro no console (seção 8).
 7. **`debounced` e o efeito de `PdfWorkspace`:** o primeiro `useEffect` depende de
    `[props.logo, props.titulo, props.produtos, props.rodape]` e o segundo de `[debounced]`; o
    ESLint já reporta `react-hooks/exhaustive-deps` para `onReady` e `props` (avisos, não erros).
    Não é a causa do erro, mas torna a regeneração do PDF mais frequente do que o necessário
    (cada mudança reexecuta `pdf()` e, portanto, **re-busca as fontes**).
 8. **`logo` como data URL:** o `FileReader.readAsDataURL` gera `data:image/png;base64,...`, que o
-   `@react-pdf` aceita. Não é a causa atual (sem logo o erro continua), mas é o próximo candidato
-   se a fonte for corrigida e o `Image` passar a falhar.
+   `@react-pdf` aceita. Não era a causa (sem logo o erro continuava) e, **após a correção, foi
+   verificado que a logo é renderizada normalmente** nas páginas do PDF.
 9. **Ausência de `StrictMode`:** não há `StrictMode` no código nem no preset → não há duplo render
    por StrictMode.
 10. **`crypto.randomUUID()`** é usado em `criarCatalogo()` e no `ProdutoDialog`; exige contexto
@@ -992,23 +1019,56 @@ Detalhe de compatibilidade importante (build Node vs. build navegador de `@react
 11. **`Font.registerHyphenationCallback(word => [word])`** desativa a hifenização automática;
     inofensivo, mas registra o callback globalmente na store de fontes.
 
+### 10.5 Correção aplicada (2026-11-16)
+
+O que mudou, em quatro passos (commits `20c3586`, `a6fad98`, `d201eb3`, `1a244a5`, `ad8b108`):
+
+1. **Os TTF passaram a morar no repositório.** `public/fonts/Arimo-Regular.ttf` (400),
+   `public/fonts/Arimo-Bold.ttf` (700) e `public/fonts/LICENSE-Arimo.txt`, extraídos do pacote
+   `@expo-google-fonts/arimo@0.4.3` (instalado só para extrair e depois desinstalado).
+   Cobertura de glifos verificada com `fontkit`: `≤ – ° Ã Ç Ó Ê` presentes em ambos.
+2. **`src/lib/pdf-fonts.ts` passou a registrar URLs servidas pelo app:**
+
+   ```ts
+   const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+   Font.register({ family: 'Arimo', fonts: [ { src: `${base}fonts/Arimo-Regular.ttf`, fontWeight: 400 }, { src: `${base}fonts/Arimo-Bold.ttf`, fontWeight: 700 } ] });
+   ```
+
+3. **Restos da fonte antiga removidos:** `src/assets/arimo-400.asset.json`,
+   `src/assets/arimo-700.asset.json` (e a pasta `src/assets/`) e a dependência
+   `@fontsource/arimo`.
+4. **Erros deixou de ser engolidos:** `console.error('[PDF] falha ao gerar:', err)` em
+   `PdfWorkspace.tsx` e `console.error('[PDF] falha ao rasterizar a pré-visualização:', err)` em
+   `PdfPages.tsx`.
+
+Verificação ponta a ponta (detalhes na seção 12.7):
+
+- `http://localhost:8080/fonts/Arimo-Regular.ttf` → **200** (`font/ttf`, 318 320 B);
+  `.../Arimo-Bold.ttf` → **200** (`font/ttf`, 318 844 B);
+- com os 39 produtos marcados, logo e rodapé preenchidos: pré-visualização renderizada
+  (2 páginas), **sem** `.preview-error`, **sem** toast de erro, botão "Exportar PDF"
+  **habilitado**, **nenhum** `console.error` de `[PDF]` em regime permanente;
+- PDF exportado: **2 páginas**, `"Refrigerado (≤ 5 °C)"` e `"Congelado (≤ –18 °C)"` presentes e
+  corretos em **ambas** as páginas (sem `.notdef`), título e logo repetidos em todas as páginas,
+  rodapé aparecendo **uma única vez**, no final da última página.
+
 ---
 
 ## 11. Pontos de atenção e dúvidas
 
 ### 11.1 Fragilidade / duplicidades
 
-- **Fonte do PDF fora do repositório.** `src/assets/arimo-*.asset.json` só guarda *metadados*; os
-  `.woff` "full" do Arimo vivem na infraestrutura do Lovable. O projeto não é auto-contido.
+- **Fonte do PDF agora é auto-contida.** Os TTF do Arimo estão versionados em `public/fonts/`
+  (com a licença da fonte). Antes eles só existiam como metadados apontando para o CDN do
+  Lovable — o projeto não funcionava fora dele.
 - **Dois mecanismos de pré-visualização** para o mesmo documento: `PdfPages` (pdf.js → canvas →
   PNG) e `PDFViewer` (iframe nativo). O primeiro foi escolhido porque readers embutidos podem
   aparecer em branco em mobile/navegadores headless, mas o segundo é uma **dependência de runtime
   desnecessária** que ainda **recarrega o documento e as fontes** (e, portanto, duplica o erro).
 - **Duplicação de estado no `PdfWorkspace`:** `blob` existe no `PdfWorkspace` e também em
   `index.tsx` (via `onReady`), com o botão "Exportar PDF" na página depending do segundo.
-- **`@fontsource/arimo` está declarado como dependência mas não é importado por nenhum arquivo.**
-  Mantido de propósito (é a fonte "de reserva" do PDF e a seção 10 pede o inventário dela), mas
-  hoje é um pacote órfão de ~1 MB. **Dúvida em aberto.**
+- **`@fontsource/arimo` foi removido** das dependências: seus subsets não têm o glifo `≤` e não
+  são usados pelo PDF (que usa os TTF de `public/fonts/`).
 - **`@tanstack/react-query` é usado só para o boilerplate** (`QueryClientProvider` + `QueryClient`
   por requisição) — não há nenhuma query remota. O TanStack Router exige o `queryClient` no
   contexto da rota, então não dá para removê-lo sem mexer no `createRootRouteWithContext`.
@@ -1049,7 +1109,7 @@ Detalhe de compatibilidade importante (build Node vs. build navegador de `@react
 
 | Item | Decisão |
 | --- | --- |
-| `@fontsource/arimo` (dependência) | **Mantida** — é a fonte do PDF; inventariada na seção 7.3 |
+| `@fontsource/arimo` (dependência) | **Removida** na correção da fonte — os subsets não têm `≤` (seção 7.3) |
 | `@tanstack/router-plugin` | **Mantida** — pin de versão de dependência do TanStack Start |
 | `nitro`, `vite-tsconfig-paths`, `@tailwindcss/vite` | **Mantidos** — peers do preset do Lovable usados no build |
 | `@tanstack/react-query` | **Mantida** — exigida pelo `createRootRouteWithContext` do Router |
@@ -1076,6 +1136,13 @@ Detalhe de compatibilidade importante (build Node vs. build navegador de `@react
 | 5 | `354d21b` | **docs**: substituiu o README do template Lovable por documentação do projeto |
 | 6 | `095dcea` | **chore**: removeu `bun.lock` e `bunfig.toml` (mantido só `package-lock.json`) e a linha `bun.lock` do `.prettierignore` |
 | 7 | `62c8cfa` | **docs**: corrigiu a porta do dev server no README (8080) |
+| 8 | `5020955` | **docs**: adicionou `RESUMO_PROJETO.md` |
+| 9 | `20c3586` | **feat(pdf)**: versionou `public/fonts/Arimo-Regular.ttf`, `Arimo-Bold.ttf` e `LICENSE-Arimo.txt` |
+| 10 | `a6fad98` | **fix(pdf)**: `src/lib/pdf-fonts.ts` passou a registrar a fonte a partir dos TTF servidos em `public/fonts` (com `BASE_URL`) |
+| 11 | `d201eb3` | **chore(pdf)**: removeu `src/assets/arimo-400.asset.json`, `src/assets/arimo-700.asset.json` (e a pasta `src/assets/`) e a dependência `@fontsource/arimo` |
+| 12 | `1a244a5` | **chore(pdf)**: `console.error('[PDF] …')` em `PdfWorkspace.tsx` e `PdfPages.tsx` |
+| 13 | `ad8b108` | **test(pdf)**: teste de regressão dos glifos (`src/lib/pdf-fonts.test.ts` + `src/lib/fontkit.d.ts`) e setup do Vitest tolerante ao ambiente `node` |
+| 14 | `980ef08` | **chore**: `teste-saida/` adicionado ao `.gitignore` |
 
 ### 12.1 Dependências removidas (31)
 
@@ -1088,16 +1155,19 @@ Detalhe de compatibilidade importante (build Node vs. build navegador de `@react
 `@radix-ui/react-toggle`, `@radix-ui/react-toggle-group`, `@radix-ui/react-tooltip`,
 `date-fns`, `embla-carousel-react`, `input-otp`, `react-day-picker`, `react-hook-form`,
 `react-resizable-panels`, `recharts`, `vaul`, `zod` (todas `dependencies`);
-`@testing-library/react` (devDependency).
+`@testing-library/react` (devDependency). Na correção da fonte também saiu `@fontsource/arimo`
+(total: **32**).
 
 `npm install` após a remoção: **85 pacotes a menos** (512 auditados).
 
-### 12.2 Arquivos removidos (39)
+### 12.2 Arquivos removidos (41)
 
 - 36 componentes em `src/components/ui/` (listados acima);
 - `src/hooks/use-mobile.tsx`;
 - `bun.lock`;
-- `bunfig.toml`.
+- `bunfig.toml`;
+- `src/assets/arimo-400.asset.json` e `src/assets/arimo-700.asset.json` (pasta `src/assets/`
+  removida) — na correção da fonte.
 
 ### 12.3 Código morto removido
 
@@ -1113,26 +1183,54 @@ Detalhe de compatibilidade importante (build Node vs. build navegador de `@react
 | --- | --- |
 | `npm run build` (Vite + Nitro/Cloudflare) | ✅ sucesso em todas as categorias |
 | `npx tsc --noEmit` | ✅ 0 erros em todas as categorias |
-| `npm test` (Vitest) | ✅ 2 arquivos / 8 testes passando |
+| `npm test` (Vitest) | ✅ 3 arquivos / 12 testes passando (após a correção da fonte) |
 | `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` | ✅ 0 avisos (nenhum import/variável morta restante) |
 | `npm run dev` | ✅ sobe em `http://localhost:8080`, SSR responde **HTTP 200** (≈ 210 KB de HTML com "Tabela de Validades") |
 | `npm install` (final) | ✅ 512 pacotes auditados, 1 vulnerabilidade high (pré-existente) |
 
 ### 12.5 Mantido por dúvida (não removido)
 
-`@fontsource/arimo`, `@tanstack/router-plugin`, `@tanstack/react-query`, `nitro`,
+`@tanstack/router-plugin`, `@tanstack/react-query`, `nitro`,
 `vite-tsconfig-paths`, `@tailwindcss/vite`, `.lovable/project.json`, `src/routes/README.md`,
 `roadmap.md`, `src/lib/lovable-error-reporting.ts`, `NotFoundComponent` (dentro de `__root.tsx`),
 exports não usados dos componentes shadcn vendorizados, `components.json` (config do shadcn CLI),
-`public/robots.txt`, `public/favicon.ico`, `src/assets/arimo-*.asset.json` (fontes),
+`public/robots.txt`, `public/favicon.ico`,
 `src/components/pdf/*`, `src/lib/pdf-fonts.ts`, `src/data/*`, `src/hooks/useLocalStorage.ts`
 (conforme a instrução de **não** remover arquivos ligados a dnd-kit, react-pdf ou fontes).
 
-### 12.6 O que **não** foi tocado (por instrução)
+### 12.6 O que **não** foi tocado
 
-Nenhuma regra de negócio, texto de UI, estilo, cor, fonte ou lógica foi alterada. O bug do PDF
-**não** foi corrigido. O `console.error` temporário usado na investigação foi removido (o arquivo
-está idêntico ao commit).
+Na **limpeza** nenhuma regra de negócio, texto de UI, estilo, cor, fonte ou lógica foi alterada.
+
+Na **correção da fonte** foram tocados apenas: `src/lib/pdf-fonts.ts` (novo `src`),
+`src/components/pdf/PdfWorkspace.tsx` e `src/components/pdf/PdfPages.tsx` (**apenas** o `catch`),
+`src/test/setup.ts` (guarda `typeof window !== "undefined"` para permitir suítes no ambiente
+`node`), os arquivos em `public/fonts/`, a remoção de `src/assets/` e a remoção da dependência
+`@fontsource/arimo`. **Layout, estilos, textos da UI e regras de negócio do PDF não foram
+alterados** — o documento `TabelaValidadesPDF.tsx` continua idêntico.
+
+### 12.7 Verificação ponta a ponta da correção da fonte (2026-11-16)
+
+| Item | Resultado |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 erros |
+| `npm run build` | ✅ sucesso (`.output/` gerado) |
+| `npm test` | ✅ 3 arquivos / 12 testes (inclui o teste de regressão dos glifos) |
+| `GET /fonts/Arimo-Regular.ttf` | ✅ **200**, `font/ttf`, 318 320 B |
+| `GET /fonts/Arimo-Bold.ttf` | ✅ **200**, `font/ttf`, 318 844 B |
+| Pré-visualização | ✅ renderizada (2 páginas), **sem** `.preview-error`, **sem** toast de erro |
+| Botão "Exportar PDF" | ✅ habilitado (39/39 produtos marcados) |
+| `console.error` de `[PDF]` | ✅ **nenhum** em regime permanente (4 s sem alterações) |
+| PDF exportado | ✅ `teste-saida/tabela-de-validades.pdf`, 21 542 B, `%PDF-1.3`, `%%EOF` ok |
+| Número de páginas | ✅ **2** |
+| `"Refrigerado (≤ 5 °C)"` | ✅ presente e correto nas páginas 1 e 2 (`≤` U+2264 real, sem `.notdef`) |
+| `"Congelado (≤ –18 °C)"` | ✅ presente e correto nas páginas 1 e 2 (`–` U+2013 e `°` U+00B0 reais) |
+| Título | ✅ presente nas **2** páginas (cabeçalho `fixed` se repete) |
+| Logo | ✅ 1 imagem por página (presente nas **2** páginas) |
+| Rodapé | ✅ **ocorrência única** (1× no PDF inteiro), no final da última página |
+| Acentos (`Ã Ç Ó Ê`) | ✅ renderizados corretamente (BAIÃO, BOBÓ, BRÓCOLIS, MANDIOCA, PARMESÃO…) |
+| Rasterizações | ✅ `teste-saida/pagina-1.png` e `teste-saida/pagina-2.png` |
+| `PDFViewer` nativo | ✅ passou a funcionar junto com a correção (observação, não fez parte da correção) |
 
 ---
 
@@ -1162,9 +1260,8 @@ npm run format
 ```
 
 > **Estado atual:** `npm run build`, `npx tsc --noEmit` e `npm test` passam.
-> `npm run dev` sobe sem erro de compilação, **mas a pré-visualização e a exportação de PDF
-> falham localmente** pelo motivo documentado na seção 10 (fonte do PDF servida apenas pelo CDN
-> do Lovable).
+> `npm run dev` sobe sem erro de compilação e a **pré-visualização e a exportação de PDF funcionam
+> localmente** (fonte do PDF servida a partir de `public/fonts/` — ver seções 7 e 10).
 
 ---
 
@@ -1179,6 +1276,7 @@ npm run format
 | `onReady` | callback que entrega o `Blob` gerado ao pai (`index.tsx`) para habilitar o botão Exportar |
 | `ClientOnly` + `lazy` + `Suspense` | garante que nada do `@react-pdf/renderer` rode no servidor |
 | `tv:` | prefixo de todas as chaves do `localStorage` |
-| `__l5e/assets-v1` | prefixo de assets hospedados pelo Lovable (fonte do PDF) |
+| `public/fonts/` | pasta estática com os TTF do Arimo usados no PDF (`Arimo-Regular.ttf`, `Arimo-Bold.ttf`) |
+| `BASE_URL` | `import.meta.env.BASE_URL` — base pública do app (`/` por padrão), usada para montar a URL da fonte |
 | `Arimo` | família de fonte registrada no `@react-pdf/renderer` (pesos 400 e 700) |
 | `≤` / U+2264 | glifo de "menor ou igual" usado nos cabeçalhos das colunas; ausente nos subsets do fontsource |
