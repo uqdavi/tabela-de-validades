@@ -19,6 +19,7 @@ const FONTE_RODAPE    = 10;   // rodapé
 
 // ─── Dimensões do bloco fixo ──────────────────────────────────────────────────
 const LOGO_HEIGHT    = 70;  // pt – altura da área da logo quando presente
+const LOGO_GAP       = 10;  // pt – espaço entre a base da logo e a tabela quando presente
 const TOP_MARGIN     = 40;  // pt – margem superior da página
 const COLUMNS_HEIGHT = 26;  // pt – altura da linha de cabeçalho das colunas
 
@@ -58,14 +59,14 @@ export function estimarLinhasTitulo(texto: string): number {
 }
 
 /**
- * Altura total do bloco fixo (posição absoluta) = logo (se houver) + título (se visível) + cabeçalho.
+ * Altura total do bloco fixo (posição absoluta) = logo + gap (se houver) + título (se visível) + cabeçalho.
  * Usado como `paddingTop` da página para reservar espaço sem sobreposição em nenhuma página.
  *
  * @param logoPresente  - true quando uma imagem de logo foi fornecida
  * @param titulo        - texto do título (undefined ou só espaços = título oculto)
  */
 export function calcPaddingTop(logoPresente: boolean, titulo: string | undefined): number {
-  const logoH       = logoPresente ? LOGO_HEIGHT : 0;
+  const logoH       = logoPresente ? LOGO_HEIGHT + LOGO_GAP : 0;
   const textoLimpo  = typeof titulo === 'string' ? titulo.trim() : '';
   const tituloH     = textoLimpo ? alturasCelulaTitulo(estimarLinhasTitulo(textoLimpo)) : 0;
   return TOP_MARGIN + logoH + tituloH + COLUMNS_HEIGHT;
@@ -89,7 +90,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
   header: { position: 'absolute', top: TOP_MARGIN, left: 40, right: 40 },
-  logo: { height: LOGO_HEIGHT, alignItems: 'center', justifyContent: 'center' },
+  logo: { height: LOGO_HEIGHT, alignItems: 'center', justifyContent: 'center', marginBottom: LOGO_GAP },
   image: { width: 180, height: 70, objectFit: 'contain' },
 
   // ── Célula do título ──
@@ -170,7 +171,7 @@ export function TabelaValidadesPDF({ logo, titulo, produtos, rodape }: TabelaPro
 export const PDF_CONSTANTS = {
   BORDA_COR, BORDA_ESP,
   FONTE_CORPO, FONTE_CABECALHO, FONTE_TITULO, FONTE_RODAPE,
-  LOGO_HEIGHT, TOP_MARGIN, COLUMNS_HEIGHT,
+  LOGO_HEIGHT, LOGO_GAP, TOP_MARGIN, COLUMNS_HEIGHT,
   TITULO_AVAIL_PT, TITLE_LINE_H, TITLE_PAD_V,
   COL_FIRST, COL_SECOND, COL_THIRD,
 };

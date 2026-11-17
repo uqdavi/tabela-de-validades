@@ -101,24 +101,25 @@ describe('PDF – alturasCelulaTitulo', () => {
 describe('PDF – calcPaddingTop', () => {
   const TOP     = PDF_CONSTANTS.TOP_MARGIN;
   const LOGO    = PDF_CONSTANTS.LOGO_HEIGHT;
+  const GAP     = PDF_CONSTANTS.LOGO_GAP;
   const COL_H   = PDF_CONSTANTS.COLUMNS_HEIGHT;
   const titulo1 = 'TABELA DE VALIDADES PARA ITENS ABERTOS E/OU PRODUZIDOS'; // 1 linha
   const titulo3 = 'M'.repeat(120); // 3 linhas (pior caso)
 
-  it('logo + título (1 linha) → inclui logo e célula do título', () => {
+  it('logo + título (1 linha) → inclui logo, gap e célula do título', () => {
     const p = calcPaddingTop(true, titulo1);
-    expect(p).toBe(TOP + LOGO + alturasCelulaTitulo(1) + COL_H);
+    expect(p).toBe(TOP + LOGO + GAP + alturasCelulaTitulo(1) + COL_H);
   });
 
-  it('logo + sem título → inclui logo, sem espaço do título', () => {
+  it('logo + sem título → inclui logo e gap, sem espaço do título', () => {
     const p = calcPaddingTop(true, undefined);
-    expect(p).toBe(TOP + LOGO + COL_H);
+    expect(p).toBe(TOP + LOGO + GAP + COL_H);
   });
 
-  it('sem logo + título (1 linha) → sem espaço da logo', () => {
+  it('sem logo + título (1 linha) → sem espaço da logo nem gap', () => {
     const p = calcPaddingTop(false, titulo1);
     expect(p).toBe(TOP + 0 + alturasCelulaTitulo(1) + COL_H);
-    expect(p).toBeLessThan(TOP + LOGO + alturasCelulaTitulo(1) + COL_H);
+    expect(p).toBeLessThan(TOP + LOGO + GAP + alturasCelulaTitulo(1) + COL_H);
   });
 
   it('sem logo + sem título → paddingTop mínimo', () => {
@@ -137,9 +138,14 @@ describe('PDF – calcPaddingTop', () => {
     expect(p3).toBeGreaterThan(p1);
   });
 
-  it('sem logo economiza exatamente LOGO_HEIGHT pt vs com logo (mesmo título)', () => {
-    const comLogo    = calcPaddingTop(true,  titulo1);
-    const semLogo    = calcPaddingTop(false, titulo1);
-    expect(comLogo - semLogo).toBe(LOGO);
+  it('com logo = (sem logo) + LOGO_GAP + altura da caixa da logo, para cada combinação de título', () => {
+    // Com título de 1 linha
+    expect(calcPaddingTop(true, titulo1)).toBe(calcPaddingTop(false, titulo1) + GAP + LOGO);
+    // Com título de 3 linhas
+    expect(calcPaddingTop(true, titulo3)).toBe(calcPaddingTop(false, titulo3) + GAP + LOGO);
+    // Sem título
+    expect(calcPaddingTop(true, undefined)).toBe(calcPaddingTop(false, undefined) + GAP + LOGO);
+    // Título só com espaços
+    expect(calcPaddingTop(true, '   ')).toBe(calcPaddingTop(false, '   ') + GAP + LOGO);
   });
 });
