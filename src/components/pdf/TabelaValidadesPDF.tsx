@@ -1,5 +1,6 @@
 import { Document, Page, View, Text, Image, StyleSheet } from '@react-pdf/renderer';
-import '@/lib/pdf-fonts';
+import { registrarFontes } from '@/lib/pdf-fonts';
+registrarFontes();
 import type { Produto } from '@/data/produtosPadrao';
 export type TabelaProps = { logo?: string | undefined; titulo?: string | undefined; produtos: Produto[]; rodape?: string | undefined };
 
@@ -138,6 +139,7 @@ const styles = StyleSheet.create({
 });
 
 export function TabelaValidadesPDF({ logo, titulo, produtos, rodape }: TabelaProps) {
+  registrarFontes();
   const tituloLimpo = typeof titulo === 'string' ? titulo.trim() : '';
   const temTitulo = tituloLimpo.length > 0;
   const paddingTop = calcPaddingTop(!!logo, temTitulo ? tituloLimpo : undefined);
